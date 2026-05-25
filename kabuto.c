@@ -11,6 +11,8 @@
 #define BrickHeight 40
 #define FontSize 24
 
+#define MaxPlayerLife 3
+
 enum Gamestates { Idle, Running, Paused, GameOver };
 
 typedef struct Brick {
@@ -24,6 +26,7 @@ typedef struct Player {
 
   Vector2 position;
   Vector2 size;
+  int life;
 
 } Player;
 
@@ -53,6 +56,10 @@ void initGame() {
   float py = ScreenHeight * 0.8;
   player.position = (Vector2){px, py};
   player.size = (Vector2){ScreenWidth * 0.15, 50};
+
+  if (player.life == 0) {
+    player.life = MaxPlayerLife;
+  }
 
   brickSize = (Vector2){(float)ScreenWidth / BricksPerLine, BrickHeight};
 
@@ -102,6 +109,17 @@ void drawGame() {
     int secLen = MeasureText(secondText, FontSize);
     DrawText(secondText, (ScreenWidth / 2) - secLen / 2, ScreenHeight / 2 + 50,
              FontSize, SKYBLUE);
+  }
+
+  int gap = 10;
+
+  for (int i = 0; i < player.life; i++) {
+
+    int lifeLen = 80;
+    Rectangle rec = {(i * lifeLen) + gap, ScreenHeight - 100, lifeLen, 20};
+
+    DrawRectangleRounded(rec, 12, 10, BLUE);
+    gap += 10;
   }
 
   Rectangle rec = {player.position.x - player.size.x / 2, player.position.y,
@@ -163,6 +181,11 @@ void updateGame() {
     return;
   }
 
+  if (player.life == 0) {
+    state = GameOver;
+    return;
+  }
+
   if (IsKeyPressed(KEY_ESCAPE)) {
 
     if (state == Paused) {
@@ -218,7 +241,9 @@ void updateGame() {
   ball.position.y += ball.speed.y;
 
   if (ball.position.y + ball.radius >= ScreenHeight) {
-    state = GameOver;
+    player.life--;
+    ball.isActive = false;
+    state = Idle;
   }
 
   if (ball.position.y - ball.radius <= 0) {
